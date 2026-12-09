@@ -1,55 +1,22 @@
-<!DOCTYPE html>
-<html lang="en">
-
-<head>
-    <meta charset="UTF-8">
-
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
-
-    <title>I'll Do It Later</title>
-
-    <link rel="stylesheet" href="CSS/style.css">
-</head>
-
-<body>
-
-<div class="game-container">
-
-    <h1>I'LL DO IT LATER</h1>
-
-    <canvas
-        id="game"
-        width="320"
-        height="192">
-    </canvas>
-
-    <div class="controls">
-        <strong>WASD / Arrow Keys</strong> Move
-        <span>|</span>
-        <strong>E</strong> Interact
-        <span>|</span>
-        <strong>1-4</strong> Quiz
-    </div>
-
-</div>
-
-
-<script>
-
-// ============================================================
 // CANVAS
-// ============================================================
 
-const canvas = document.getElementById("game");
+
+const canvas = document.getElementById("monday");
 const ctx = canvas.getContext("2d");
+const GAME_W = 320;
+const GAME_H = 192;
+const SCALE = 3;
+
+canvas.width = GAME_W * SCALE;
+canvas.height = GAME_H * SCALE;
+ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
 
 ctx.imageSmoothingEnabled = false;
 
 
-// ============================================================
+
 // LOAD OPTIONAL IMAGES
-// ============================================================
+
 
 function loadGameImage(path) {
 
@@ -76,9 +43,6 @@ function loadGameImage(path) {
 }
 
 
-const roomImage =
-    loadGameImage("Img/room.png");
-
 const bedImage =
     loadGameImage("Img/bed.png");
 
@@ -88,10 +52,13 @@ const deskImage =
 const tvImage =
     loadGameImage("Img/tv.png");
 
+const roomImage =
+    loadGameImage("Img/room.png");
 
-// ============================================================
+
+
 // GAME STATE
-// ============================================================
+
 
 let gameState = "bedroom";
 
@@ -105,18 +72,17 @@ let gameState = "bedroom";
 */
 
 
-// ============================================================
+
 // TIME
-// ============================================================
+
 
 let currentTime = 9;
 
 const deadlineTime = 12;
 
 
-// ============================================================
 // ASSIGNMENT
-// ============================================================
+
 
 let assignmentComplete = false;
 
@@ -127,18 +93,22 @@ let gradeStatus = "N/A";
 let assignmentResultMessage = "";
 
 
-// ============================================================
 // STATUS MESSAGE
-// ============================================================
+
 
 let statusMessage = "";
 
 let statusMessageEnd = 0;
 
 
-// ============================================================
+
+// ROOM BOUNDS (back wall ends at y = 50; head is drawn 5px above player.y)
+
+const ROOM_TOP = 55;
+
+
 // PLAYER
-// ============================================================
+
 
 const player = {
 
@@ -155,9 +125,9 @@ const player = {
 };
 
 
-// ============================================================
+
 // FURNITURE
-// ============================================================
+
 
 const furniture = [
 
@@ -168,11 +138,11 @@ const furniture = [
 
         image: bedImage,
 
-        x: 200,
-        y: 200,
+        x: 12,
+        y: 100,
 
         width: 100,
-        height: 70,
+        height: 48,
 
         color: "#8c6045",
 
@@ -189,11 +159,11 @@ const furniture = [
 
         image: deskImage,
 
-        x: 100,
-        y: 30,
+        x: 136,
+        y: 12,
 
-        width: 65,
-        height: 42,
+        width: 48,
+        height: 50,
 
         color: "#74513a",
 
@@ -210,11 +180,11 @@ const furniture = [
 
         image: tvImage,
 
-        x: 235,
-        y: 110,
+        x: 250,
+        y: 105,
 
-        width: 48,
-        height: 32,
+        width: 60,
+        height: 57,
 
         color: "#333333",
 
@@ -226,9 +196,8 @@ const furniture = [
 ];
 
 
-// ============================================================
 // KEYBOARD
-// ============================================================
+
 
 const keys = {};
 
@@ -255,7 +224,8 @@ document.addEventListener(
                 "1",
                 "2",
                 "3",
-                "4"
+                "4",
+                " "
             ].includes(key)
         ) {
 
@@ -272,6 +242,37 @@ document.addEventListener(
         ) {
 
             interact();
+        }
+
+
+        // TEXT MESSAGES (R = reply, X = ignore)
+
+        if (
+            gameState === "bedroom" &&
+            !gamePaused() &&
+            !player.sleeping &&
+            notif &&
+            !event.repeat
+        ) {
+
+            if (key === "r") {
+                replyToText();
+            }
+
+            else if (key === "x") {
+                ignoreText();
+            }
+        }
+
+
+        // END OF DAY
+
+        if (
+            gameState === "dayComplete" &&
+            (key === "enter" || key === " ")
+        ) {
+
+            goToTuesday();
         }
 
 
@@ -329,9 +330,8 @@ window.addEventListener(
 );
 
 
-// ============================================================
 // COLLISION
-// ============================================================
+
 
 function isColliding(a, b) {
 
@@ -349,9 +349,9 @@ function isColliding(a, b) {
 }
 
 
-// ============================================================
+
 // MOVEMENT
-// ============================================================
+
 
 function movePlayer() {
 
@@ -430,7 +430,7 @@ function movePlayer() {
             0,
             Math.min(
                 player.x,
-                canvas.width -
+                GAME_W -
                 player.width
             )
         );
@@ -467,10 +467,10 @@ function movePlayer() {
 
     player.y =
         Math.max(
-            0,
+            ROOM_TOP,
             Math.min(
                 player.y,
-                canvas.height -
+                GAME_H -
                 player.height
             )
         );
@@ -496,9 +496,9 @@ function movePlayer() {
 }
 
 
-// ============================================================
+
 // INTERACTION DISTANCE
-// ============================================================
+
 
 function isNearObject(
     playerObject,
@@ -533,9 +533,7 @@ function isNearObject(
 }
 
 
-// ============================================================
 // GET NEAREST OBJECT
-// ============================================================
 
 function getNearbyObject() {
 
@@ -611,9 +609,8 @@ function getNearbyObject() {
 }
 
 
-// ============================================================
 // INTERACT
-// ============================================================
+
 
 function interact() {
 
@@ -652,9 +649,9 @@ function interact() {
 }
 
 
-// ============================================================
+
 // BED / SLEEP
-// ============================================================
+
 
 function sleep() {
 
@@ -678,9 +675,8 @@ function sleep() {
 }
 
 
-// ============================================================
 // STATUS MESSAGE
-// ============================================================
+
 
 function showStatus(message) {
 
@@ -694,9 +690,9 @@ function showStatus(message) {
 }
 
 
-// ============================================================
+
 // TIME
-// ============================================================
+
 
 function formatTime(time) {
 
@@ -754,37 +750,40 @@ function formatTime(time) {
 }
 
 
-// ============================================================
 // DEADLINE
-// ============================================================
+
 
 function checkDeadline() {
 
-    if (
-        currentTime >=
-        deadlineTime &&
-        !assignmentComplete
-    ) {
+    if (currentTime >= deadlineTime) {
 
-        gradeStatus =
-            "F";
+        // Assignment done -> on to Tuesday
+        if (assignmentComplete) {
 
+            gameState = "dayComplete";
 
-        gameState =
-            "deadlineMissed";
+            if (typeof saveGame === "function") {
+                saveGame();
+            }
 
+            return true;
+        }
+
+        // No assignment -> F and restart
+        gradeStatus = "F";
+
+        gameState = "deadlineMissed";
 
         return true;
     }
-
 
     return false;
 }
 
 
-// ============================================================
-// QUESTION BANK
-// ============================================================
+
+// QUESTIONS
+
 
 const questionBank = [
 
@@ -1110,9 +1109,7 @@ const questionBank = [
 ];
 
 
-// ============================================================
 // SHUFFLE ARRAY
-// ============================================================
 
 function shuffleArray(array) {
 
@@ -1153,9 +1150,8 @@ function shuffleArray(array) {
 }
 
 
-// ============================================================
 // QUIZ
-// ============================================================
+
 
 let quizQuestions = [];
 
@@ -1168,18 +1164,17 @@ let wrongAnswers = 0;
 let quizButtons = [];
 
 
-// ============================================================
 // ASSIGNMENT BUTTONS
-// ============================================================
+
 
 let tryAgainButton = null;
 
 let assignmentBackButton = null;
 
 
-// ============================================================
+
 // START QUIZ
-// ============================================================
+
 
 function startQuiz() {
 
@@ -1253,9 +1248,9 @@ function startQuiz() {
 }
 
 
-// ============================================================
+
 // ANSWER QUIZ
-// ============================================================
+
 
 function answerQuiz(answerIndex) {
 
@@ -1364,9 +1359,8 @@ function answerQuiz(answerIndex) {
 }
 
 
-// ============================================================
 // TV MINIGAME
-// ============================================================
+
 
 let tvScore = 0;
 
@@ -1391,10 +1385,7 @@ let tvPlayAgainButton = null;
 
 let tvBackButton = null;
 
-
-// ============================================================
 // START TV
-// ============================================================
 
 function startTVGame() {
 
@@ -1421,9 +1412,8 @@ function startTVGame() {
 }
 
 
-// ============================================================
+
 // SPAWN TV TARGET
-// ============================================================
 
 function spawnTVTarget() {
 
@@ -1431,7 +1421,7 @@ function spawnTVTarget() {
         20 +
         Math.random() *
         (
-            canvas.width -
+            GAME_W -
             40 -
             tvTarget.size
         );
@@ -1441,16 +1431,15 @@ function spawnTVTarget() {
         55 +
         Math.random() *
         (
-            canvas.height -
+            GAME_H -
             75 -
             tvTarget.size
         );
 }
 
 
-// ============================================================
 // UPDATE TV
-// ============================================================
+
 
 function updateTV() {
 
@@ -1477,9 +1466,8 @@ function updateTV() {
 }
 
 
-// ============================================================
 // FINISH TV ROUND
-// ============================================================
+
 
 function finishTVRound() {
 
@@ -1510,10 +1498,8 @@ function finishTVRound() {
         "tvResult";
 }
 
-
-// ============================================================
 // MOUSE POSITION
-// ============================================================
+
 
 function getMousePosition(event) {
 
@@ -1528,7 +1514,7 @@ function getMousePosition(event) {
                 event.clientX -
                 rect.left
             ) *
-            canvas.width /
+            GAME_W /
             rect.width,
 
         y:
@@ -1536,15 +1522,14 @@ function getMousePosition(event) {
                 event.clientY -
                 rect.top
             ) *
-            canvas.height /
+            GAME_H /
             rect.height
     };
 }
 
 
-// ============================================================
 // CLICK RECTANGLE
-// ============================================================
+
 
 function pointInRect(
     point,
@@ -1570,9 +1555,8 @@ function pointInRect(
 }
 
 
-// ============================================================
 // CANVAS CLICK
-// ============================================================
+
 
 canvas.addEventListener(
     "click",
@@ -1583,6 +1567,31 @@ canvas.addEventListener(
             getMousePosition(
                 event
             );
+
+
+        // TEXT MESSAGE NOTIFICATION
+
+        if (
+            gameState === "bedroom" &&
+            !player.sleeping &&
+            !gamePaused() &&
+            textClick(mouse)
+        ) {
+
+            return;
+        }
+
+
+        // END OF DAY
+
+        if (gameState === "dayComplete") {
+
+            if (pointInRect(mouse, tuesdayButton)) {
+                goToTuesday();
+            }
+
+            return;
+        }
 
 
         // QUIZ
@@ -1728,9 +1737,9 @@ canvas.addEventListener(
 );
 
 
-// ============================================================
+
 // GENERIC BUTTON
-// ============================================================
+
 
 function drawButton(
     rectangle,
@@ -1791,35 +1800,13 @@ function drawButton(
 }
 
 
-// ============================================================
 // DRAW BEDROOM
-// ============================================================
+
 
 function drawBedroom() {
 
-    if (
-        roomImage.loaded
-    ) {
-
-        ctx.drawImage(
-
-            roomImage,
-
-            0,
-            0,
-
-            canvas.width,
-            canvas.height
-        );
-    }
-
-    else {
-
-        drawPlaceholderRoom();
-    }
-
-
-    // ALL FURNITURE IS INSIDE CANVAS
+    // Original canvas-drawn wall + dark wood floor (room.png is no longer used)
+    drawPlaceholderRoom();
 
     drawFurniture();
 
@@ -1827,15 +1814,22 @@ function drawBedroom() {
 
     drawHUD();
 
+    if (!player.sleeping) {
+        drawClockBar();
+    }
+
     drawInteractionPrompt();
 
     drawStatusMessage();
+
+    if (!player.sleeping) {
+        drawTextNotification();
+    }
 }
 
 
-// ============================================================
 // PLACEHOLDER ROOM
-// ============================================================
+
 
 function drawPlaceholderRoom() {
 
@@ -1850,8 +1844,8 @@ function drawPlaceholderRoom() {
         0,
         0,
 
-        canvas.width,
-        canvas.height
+        GAME_W,
+        GAME_H
     );
 
 
@@ -1866,7 +1860,7 @@ function drawPlaceholderRoom() {
         0,
         0,
 
-        canvas.width,
+        GAME_W,
         25
     );
 
@@ -1882,7 +1876,7 @@ function drawPlaceholderRoom() {
         0,
         23,
 
-        canvas.width,
+        GAME_W,
         3
     );
 
@@ -1897,7 +1891,7 @@ function drawPlaceholderRoom() {
         let y = 45;
 
         y <
-        canvas.height;
+        GAME_H;
 
         y += 22
     ) {
@@ -1910,7 +1904,7 @@ function drawPlaceholderRoom() {
         );
 
         ctx.lineTo(
-            canvas.width,
+            GAME_W,
             y
         );
 
@@ -1919,9 +1913,63 @@ function drawPlaceholderRoom() {
 }
 
 
-// ============================================================
+function drawPlaceholderRoom() {
+
+    // Back wall
+    ctx.fillStyle = "#d9c6a5";
+    ctx.fillRect(0, 0, GAME_W, 48);
+
+    // Wall trim
+    ctx.fillStyle = "#8d7456";
+    ctx.fillRect(0, 46, GAME_W, 4);
+
+    // Floor
+    ctx.fillStyle = "#b58e68";
+    ctx.fillRect(0, 50, GAME_W, GAME_H - 50);
+
+    // Floorboards
+    ctx.strokeStyle = "rgba(80, 55, 35, 0.22)";
+    ctx.lineWidth = 1;
+
+    for (let y = 70; y < GAME_H; y += 22) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(GAME_W, y);
+        ctx.stroke();
+    }
+
+    for (let x = 35; x < GAME_W; x += 70) {
+        ctx.beginPath();
+        ctx.moveTo(x, 50);
+        ctx.lineTo(x, GAME_H);
+        ctx.stroke();
+    }
+
+    // Window
+    ctx.fillStyle = "#765d48";
+    ctx.fillRect(207, 7, 52, 31);
+    ctx.fillStyle = "#9ed5e8";
+    ctx.fillRect(211, 11, 44, 23);
+    ctx.strokeStyle = "#765d48";
+    ctx.beginPath();
+    ctx.moveTo(233, 11);
+    ctx.lineTo(233, 34);
+    ctx.moveTo(211, 22);
+    ctx.lineTo(255, 22);
+    ctx.stroke();
+
+    // Wall picture
+    ctx.fillStyle = "#765d48";
+    ctx.fillRect(275, 8, 30, 28);
+    ctx.fillStyle = "#8ebc83";
+    ctx.fillRect(279, 12, 22, 20);
+    ctx.fillStyle = "#e8d9b9";
+    ctx.fillRect(281, 25, 18, 7);
+}
+
+
 // DRAW FURNITURE
-// ============================================================
+
 
 function drawFurniture() {
 
@@ -1934,6 +1982,9 @@ function drawFurniture() {
         if (
             item.image.loaded
         ) {
+
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = "high";
 
             ctx.drawImage(
 
@@ -1950,121 +2001,157 @@ function drawFurniture() {
                 item.width,
                 item.height
             );
+
+            ctx.imageSmoothingEnabled = false;
         }
 
 
-        // PLACEHOLDER
-
+        // Canvas-drawn furniture placeholders
         else {
 
-            ctx.fillStyle =
-                item.color;
+            ctx.fillStyle = item.color;
+            ctx.fillRect(item.x, item.y, item.width, item.height);
 
+            ctx.strokeStyle = "#30251d";
+            ctx.lineWidth = 2;
+            ctx.strokeRect(item.x, item.y, item.width, item.height);
 
-            ctx.fillRect(
+            if (item.name === "bed") {
+                ctx.fillStyle = "#e8dfd0";
+                ctx.fillRect(item.x + 5, item.y + 5, item.width - 10, item.height - 10);
+                ctx.fillStyle = "#9bb9d8";
+                ctx.fillRect(item.x + 8, item.y + 23, item.width - 16, item.height - 31);
+                ctx.fillStyle = "#ffffff";
+                ctx.fillRect(item.x + 9, item.y + 8, 25, 13);
+                ctx.fillStyle = "#6d8fb8";
+                ctx.fillRect(item.x + 8, item.y + 37, item.width - 16, 8);
+            }
+            else if (item.name === "desk") {
+                ctx.fillStyle = "#4b3022";
+                ctx.fillRect(item.x + 4, item.y + 31, item.width - 8, 8);
+                ctx.fillStyle = "#242a35";
+                ctx.fillRect(item.x + 20, item.y + 4, 32, 24);
+                ctx.fillStyle = "#83c8df";
+                ctx.fillRect(item.x + 23, item.y + 7, 26, 17);
+                ctx.fillStyle = "#d8d8d8";
+                ctx.fillRect(item.x + 27, item.y + 33, 22, 3);
+            }
+            else if (item.name === "tv") {
+                ctx.fillStyle = "#242424";
+                ctx.fillRect(item.x + 3, item.y + 3, item.width - 6, item.height - 9);
+                ctx.fillStyle = "#82c8d8";
+                ctx.fillRect(item.x + 7, item.y + 7, item.width - 14, item.height - 17);
+                ctx.fillStyle = "#242424";
+                ctx.fillRect(item.x + 12, item.y + item.height - 6, item.width - 24, 4);
+            }
 
-                item.x,
-                item.y,
-
-                item.width,
-                item.height
-            );
-
-
-            ctx.strokeStyle =
-                "#191919";
-
-
-            ctx.strokeRect(
-
-                item.x,
-                item.y,
-
-                item.width,
-                item.height
-            );
-
-
-            ctx.fillStyle =
-                "#ffffff";
-
-
-            ctx.font =
-                "7px monospace";
-
-
-            ctx.textAlign =
-                "center";
-
-
-            ctx.fillText(
-
-                item.name.toUpperCase(),
-
-                item.x +
-                item.width / 2,
-
-                item.y +
-                item.height / 2 +
-                2
-            );
+            ctx.lineWidth = 1;
         }
     }
 }
 
-
-// ============================================================
 // DRAW PLAYER
-// ============================================================
-
-function drawPlayer() {
-
-    // BODY
-
-    ctx.fillStyle =
-        player.color;
 
 
-    ctx.fillRect(
+// PLAYER SPRITE (Img/player.png: 6 frames, 18x26 each; frame 0 = idle, 1-5 = walk)
 
-        Math.round(
-            player.x
-        ),
+// true = animated sprite from Img/player.png, false = the canvas-drawn character
+// (same look as the sleeping character)
+const USE_PLAYER_SPRITE = false;
 
-        Math.round(
-            player.y
-        ),
+const playerSheet = loadGameImage("Img/player.png");
 
-        player.width,
-        player.height
-    );
+const PLAYER_FRAME_W = 18;
+const PLAYER_FRAME_H = 26;
+const PLAYER_WALK_FRAMES = 5;
+const PLAYER_FRAME_MS = 110;
 
+let facingLeft = false;
+let lastPX = null;
+let lastPY = null;
+let lastMoveTime = 0;
 
-    // HEAD
+function drawPlayerSprite() {
 
-    ctx.fillStyle =
-        "#ffd1a4";
+    const now = performance.now();
+    const moved = lastPX !== null &&
+        (player.x !== lastPX || player.y !== lastPY);
 
+    if (moved) {
+        if (player.x < lastPX) facingLeft = true;
+        else if (player.x > lastPX) facingLeft = false;
+        lastMoveTime = now;
+    }
 
-    ctx.fillRect(
+    lastPX = player.x;
+    lastPY = player.y;
 
-        Math.round(
-            player.x + 3
-        ),
+    const walking = now - lastMoveTime < 120;
+    const frame = walking
+        ? 1 + (Math.floor(now / PLAYER_FRAME_MS) % PLAYER_WALK_FRAMES)
+        : 0;
 
-        Math.round(
-            player.y - 5
-        ),
+    // feet sit at the bottom of the hitbox, centred
+    const dx = Math.round(player.x + player.width / 2 - PLAYER_FRAME_W / 2);
+    const dy = Math.round(player.y + player.height - PLAYER_FRAME_H);
 
-        6,
-        6
-    );
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+
+    if (facingLeft) {
+        ctx.translate(dx + PLAYER_FRAME_W, dy);
+        ctx.scale(-1, 1);
+        ctx.drawImage(playerSheet, frame * PLAYER_FRAME_W, 0,
+            PLAYER_FRAME_W, PLAYER_FRAME_H, 0, 0,
+            PLAYER_FRAME_W, PLAYER_FRAME_H);
+    } else {
+        ctx.drawImage(playerSheet, frame * PLAYER_FRAME_W, 0,
+            PLAYER_FRAME_W, PLAYER_FRAME_H, dx, dy,
+            PLAYER_FRAME_W, PLAYER_FRAME_H);
+    }
+
+    ctx.restore();
 }
 
 
-// ============================================================
+function drawPlayer() {
+
+    // Optional sprite-sheet character
+    if (USE_PLAYER_SPRITE && playerSheet.loaded) {
+        drawPlayerSprite();
+        return;
+    }
+
+    // Drawn character - same head, hair and eyes as the sleeping character
+    const x = Math.round(player.x);
+    const y = Math.round(player.y);
+
+    // BODY
+    ctx.fillStyle = player.color;
+    ctx.fillRect(x, y, player.width, player.height);
+
+    // Head position
+    const headX = x + 1;
+    const headY = y - 9;
+
+    // HEAD
+    ctx.fillStyle = "#e5a67a";
+    ctx.fillRect(headX, headY, 10, 10);
+
+    // HAIR
+    ctx.fillStyle = "#c14f26";
+    ctx.fillRect(headX, headY - 1, 10, 4);
+    ctx.fillRect(headX - 1, headY, 2, 6);
+
+    // EYES
+    ctx.fillStyle = "#2b2b2b";
+    ctx.fillRect(headX + 2, headY + 6, 2, 1);
+    ctx.fillRect(headX + 6, headY + 6, 2, 1);
+}
+
+
 // SMALL HUD / INFO BOX
-// ============================================================
+
 
 function drawHUD() {
 
@@ -2191,9 +2278,8 @@ function drawHUD() {
 }
 
 
-// ============================================================
 // INTERACTION PROMPT
-// ============================================================
+
 
 function drawInteractionPrompt() {
 
@@ -2308,9 +2394,7 @@ function drawStatusMessage() {
 }
 
 
-// ============================================================
 // QUIZ SCREEN
-// ============================================================
 
 function drawQuiz() {
 
@@ -2323,8 +2407,8 @@ function drawQuiz() {
         0,
         0,
 
-        canvas.width,
-        canvas.height
+        GAME_W,
+        GAME_H
     );
 
 
@@ -2504,9 +2588,8 @@ function drawQuiz() {
 }
 
 
-// ============================================================
 // ASSIGNMENT RESULT
-// ============================================================
+
 
 function drawAssignmentResult() {
 
@@ -2519,8 +2602,8 @@ function drawAssignmentResult() {
         0,
         0,
 
-        canvas.width,
-        canvas.height
+        GAME_W,
+        GAME_H
     );
 
 
@@ -2669,9 +2752,9 @@ function drawAssignmentResult() {
 }
 
 
-// ============================================================
+
 // TV GAME
-// ============================================================
+
 
 function drawTVGame() {
 
@@ -2684,8 +2767,8 @@ function drawTVGame() {
         0,
         0,
 
-        canvas.width,
-        canvas.height
+        GAME_W,
+        GAME_H
     );
 
 
@@ -2819,9 +2902,8 @@ function drawTVGame() {
 }
 
 
-// ============================================================
 // TV RESULT
-// ============================================================
+
 
 function drawTVResult() {
 
@@ -2834,8 +2916,8 @@ function drawTVResult() {
         0,
         0,
 
-        canvas.width,
-        canvas.height
+        GAME_W,
+        GAME_H
     );
 
 
@@ -2954,9 +3036,8 @@ function drawTVResult() {
 }
 
 
-// ============================================================
 // DEADLINE MISSED
-// ============================================================
+
 
 function drawDeadlineMissed() {
 
@@ -2969,8 +3050,8 @@ function drawDeadlineMissed() {
         0,
         0,
 
-        canvas.width,
-        canvas.height
+        GAME_W,
+        GAME_H
     );
 
 
@@ -3031,12 +3112,20 @@ function drawDeadlineMissed() {
         160,
         118
     );
+
+    deadlineRestartButton = {
+
+        x: 100,
+        y: 135,
+        width: 120,
+        height: 30
+    };
 }
 
 
-// ============================================================
+
 // WRAP TEXT
-// ============================================================
+
 
 function drawCenteredWrappedText(
     text,
@@ -3122,9 +3211,9 @@ function drawCenteredWrappedText(
 }
 
 
-// ============================================================
+
 // DRAW GAME
-// ============================================================
+
 
 function drawGame() {
 
@@ -3133,8 +3222,8 @@ function drawGame() {
         0,
         0,
 
-        canvas.width,
-        canvas.height
+        GAME_W,
+        GAME_H
     );
 
 
@@ -3186,18 +3275,211 @@ function drawGame() {
 
         drawDeadlineMissed();
     }
+
+
+    else if (
+        gameState ===
+        "dayComplete"
+    ) {
+
+        drawDayComplete();
+    }
 }
 
 
-// ============================================================
+// Pause state lives in features.js - treat the game as paused until it has loaded
+function gamePaused() {
+    return window.__featuresLoaded ? window.isPaused : true;
+}
+
+// GAME CLOCK - every 10 real seconds = +20 game minutes (only while you're in the room)
+
+// Every 10 real seconds the clock jumps forward 20 game minutes (9:00 -> 9:20 -> 9:40 ...).
+// The day (9:00 -> 12:00) lasts 90 real seconds.
+const TIME_STEP_MS = 10000;     // real time between clock updates (10 seconds)
+const TIME_STEP_MINUTES = 20;   // game minutes added each update
+let clockAcc = 0;
+
+// Thin bar under the clock box: fills up until the next clock update
+function drawClockBar() {
+
+    const fraction = Math.min(1, clockAcc / TIME_STEP_MS);
+
+    ctx.fillStyle = "rgba(15,15,15,0.88)";
+    ctx.fillRect(5, 58, 112, 4);
+
+    ctx.fillStyle = "#ffd36a";
+    ctx.fillRect(6, 59, 110 * fraction, 2);
+}
+
+function tickClock(dt) {
+    if (gameState !== "bedroom" || gamePaused() || player.sleeping) return;
+
+    clockAcc += Math.min(dt, 250);
+    while (clockAcc >= TIME_STEP_MS) {
+        clockAcc -= TIME_STEP_MS;
+        currentTime = Math.round(currentTime * 60 + TIME_STEP_MINUTES) / 60;
+        if (checkDeadline()) { clockAcc = 0; break; }
+    }
+}
+
+// TEXT MESSAGES - a phone notification pops up now and then.
+// R (or click REPLY) answers it and costs 5 game minutes. X / IGNORE / waiting costs nothing.
+
+const TEXT_FIRST_MS = 6000;       // real time before the first text
+const TEXT_MIN_MS = 9000;         // gap between texts (random between min and max)
+const TEXT_MAX_MS = 18000;
+const TEXT_SHOW_MS = 6000;        // how long a text stays on screen
+const TEXT_REPLY_MINUTES = 5;     // game minutes a reply costs
+
+const textMessages = [
+    { from: "Mum",      text: "Did you eat breakfast yet?",              reply: "Yes mum, love you!" },
+    { from: "Jake",     text: "Bro are you online? Match soon.",  reply: "Can't, assignment!" },
+    { from: "Sophie",   text: "Did you finish the assignment?",          reply: "Working on it..." },
+    { from: "Pizza Co", text: "2 for 1 pizzas today only!",              reply: "Not now, thanks." },
+    { from: "Dad",      text: "Don't forget to take the bins out.",      reply: "Will do later." },
+    { from: "Emma",     text: "LOL did you see the group chat??",        reply: "Haha, one sec" },
+    { from: "Lecturer", text: "Reminder: quiz due at 12:00 sharp.",      reply: "On it, thank you!" },
+    { from: "Alex",     text: "Want to grab lunch later?",               reply: "Sure, text you after" }
+];
+
+let notif = null;
+let textCountdown = TEXT_FIRST_MS;
+let lastTextIndex = -1;
+
+const textBanner = { x: 182, y: 24, width: 134, height: 46 };
+const textReplyButton = { x: 186, y: 55, width: 60, height: 11 };
+const textIgnoreButton = { x: 252, y: 55, width: 60, height: 11 };
+
+function nextTextDelay() {
+    return TEXT_MIN_MS + Math.random() * (TEXT_MAX_MS - TEXT_MIN_MS);
+}
+
+function resetTexts() {
+    notif = null;
+    textCountdown = TEXT_FIRST_MS;
+}
+
+function spawnText() {
+    let i;
+    do { i = Math.floor(Math.random() * textMessages.length); }
+    while (i === lastTextIndex && textMessages.length > 1);
+    lastTextIndex = i;
+    notif = { msg: textMessages[i], left: TEXT_SHOW_MS };
+}
+
+function tickTexts(dt) {
+    if (gameState !== "bedroom" || gamePaused() || player.sleeping) return;
+
+    dt = Math.min(dt, 250);
+    if (notif) {
+        notif.left -= dt;
+        if (notif.left <= 0) { notif = null; textCountdown = nextTextDelay(); }
+    } else {
+        textCountdown -= dt;
+        if (textCountdown <= 0) spawnText();
+    }
+}
+
+function ignoreText() {
+    notif = null;
+    textCountdown = nextTextDelay();
+}
+
+function replyToText() {
+    if (!notif) return;
+    const reply = notif.msg.reply;
+    notif = null;
+    textCountdown = nextTextDelay();
+
+    currentTime = Math.round(currentTime * 60 + TEXT_REPLY_MINUTES) / 60;
+    say('You: "' + reply + '" (+' + TEXT_REPLY_MINUTES + ' min)', 2200);
+    checkDeadline();
+}
+
+function drawTextNotification() {
+    if (!notif) return;
+    const b = textBanner;
+
+    ctx.fillStyle = "rgba(20,24,34,0.95)";
+    ctx.fillRect(b.x, b.y, b.width, b.height);
+    ctx.strokeStyle = "#5aa9ff";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.width - 1, b.height - 1);
+
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#5aa9ff";
+    ctx.font = "6px monospace";
+    ctx.fillText("NEW MESSAGE", b.x + 4, b.y + 8);
+    ctx.fillStyle = "#ffd36a";
+    ctx.fillText(notif.msg.from, b.x + 4, b.y + 17);
+
+    ctx.fillStyle = "#ffffff";
+    const lines = wrapLines(notif.msg.text, b.width - 8);
+    for (let i = 0; i < Math.min(2, lines.length); i++) {
+        ctx.fillText(lines[i], b.x + 4, b.y + 26 + i * 8);
+    }
+
+    drawButton(textReplyButton, "REPLY (R)");
+    drawButton(textIgnoreButton, "IGNORE (X)");
+
+    // time left bar
+    ctx.fillStyle = "#5aa9ff";
+    ctx.fillRect(b.x + 1, b.y + b.height - 2, (b.width - 2) * Math.max(0, notif.left / TEXT_SHOW_MS), 1);
+}
+
+// returns true if the click was on the notification
+function textClick(mouse) {
+    if (!notif) return false;
+    if (pointInRect(mouse, textReplyButton)) { replyToText(); return true; }
+    if (pointInRect(mouse, textIgnoreButton)) { ignoreText(); return true; }
+    return pointInRect(mouse, textBanner);
+}
+
+const tuesdayButton = { x: 90, y: 135, width: 140, height: 30 };
+
+function goToTuesday() {
+    if (typeof saveGame === "function") saveGame();
+    window.location.href = "tuesday.html";
+}
+
+function drawDayComplete() {
+    ctx.fillStyle = "#17261d";
+    ctx.fillRect(0, 0, GAME_W, GAME_H);
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#72e58c";
+    ctx.font = "15px monospace";
+    ctx.fillText("MONDAY COMPLETE", 160, 45);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "9px monospace";
+    ctx.fillText("It's 12:00 PM and the assignment is in.", 160, 75);
+    ctx.fillText("Final Grade: " + gradeStatus, 160, 95);
+    ctx.fillText("On to Tuesday...", 160, 115);
+    drawButton(tuesdayButton, "GO TO TUESDAY");
+}
+
+
 // GAME LOOP
-// ============================================================
+
+
+let lastFrameTime = performance.now();
 
 function gameLoop() {
+
+    const frameNow = performance.now();
+
+    const frameDt = frameNow - lastFrameTime;
+
+    lastFrameTime = frameNow;
+
 
     movePlayer();
 
     updateTV();
+
+    tickClock(frameDt);
+
+    tickTexts(frameDt);
 
     drawGame();
 
@@ -3207,15 +3489,61 @@ function gameLoop() {
     );
 }
 
+function restartGame() {
 
-// ============================================================
+    // Return to the beginning
+    gameState = "bedroom";
+    currentTime = 9;
+
+    // Reset assignment progress
+    assignmentComplete = false;
+    assignmentAttempts = 0;
+    gradeStatus = "N/A";
+    assignmentResultMessage = "";
+
+    // Reset quiz progress
+    quizQuestions = [];
+    currentQuestion = 0;
+    correctAnswers = 0;
+    wrongAnswers = 0;
+    quizButtons = [];
+    tryAgainButton = null;
+    assignmentBackButton = null;
+
+    // Reset player
+    player.x = 145;
+    player.y = 145;
+
+    // Clear status messages
+    statusMessage = "";
+    statusMessageEnd = 0;
+
+    // Reset TV game
+    tvScore = 0;
+    tvHighScore = 0;
+    tvStartTime = 0;
+    tvPlayAgainButton = null;
+    tvBackButton = null;
+
+    // Clear movement keys
+    for (const key in keys) {
+        keys[key] = false;
+    }
+
+    deadlineRestartButton = null;
+
+    // Reset clock + texts
+    resetTexts();
+    clockAcc = 0;
+    
+}
+
+
+
+
+
+
 // START
-// ============================================================
+
 
 gameLoop();
-
-</script>
-
-</body>
-
-</html>
